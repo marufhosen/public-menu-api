@@ -1,8 +1,9 @@
-// GET /api/menus            → all dishes with images
+// GET /api/menus            → all dishes with images and recipes
 // GET /api/menus?category=pasta → only that category
 import { NextRequest, NextResponse } from "next/server";
 import { MENU, type Category } from "@/lib/menu";
 import { getImage } from "@/lib/images";
+import { RECIPES } from "@/lib/recipes";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -47,6 +48,7 @@ export async function GET(req: NextRequest) {
       currency: "KRW",
       priceText: `${dish.price.toLocaleString("en-US")} KRW`,
       image: await getImage(imageQuery, dish.name, photo),
+      recipe: RECIPES[dish.id] ?? null,
     })),
   );
 

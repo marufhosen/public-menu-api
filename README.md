@@ -1,6 +1,6 @@
 # Mindware Restaurant — Menu API
 
-A public, read-only Next.js API that returns the restaurant menu with a photo for every dish, protected by a per-IP rate limit.
+A public, read-only Next.js API that returns the restaurant menu with a photo and a recipe for every dish, protected by a per-IP rate limit.
 
 ## Run it
 
@@ -37,6 +37,15 @@ Example item:
     "alt": "pizza on a wooden board",
     "source": "unsplash",
     "credit": { "photographer": "…", "photographerUrl": "…", "unsplashUrl": "…" }
+  },
+  "recipe": {
+    "servings": 1,
+    "prepMinutes": 20,
+    "cookMinutes": 8,
+    "difficulty": "medium",
+    "ingredients": [{ "item": "Fresh mozzarella (fior di latte)", "amount": "100 g" }, "…"],
+    "steps": ["Heat the oven with a pizza stone…", "…"],
+    "tips": ["Add the basil after baking so it stays green and fragrant."]
   }
 }
 ```
@@ -50,6 +59,10 @@ The response wraps the items: `{ "success": true, "restaurant": "Mindware Restau
 - Unsplash's rules require crediting the photographer. Show `image.credit` wherever the photo appears (e.g. "Photo by {photographer} on Unsplash").
 - To change a dish's fallback photo, set its `photo` to another Unsplash photo id (the part after `photo-` in an `images.unsplash.com` URL).
 
+## Recipes
+
+Every dish has a `recipe`: `servings`, `prepMinutes`, `cookMinutes`, `difficulty` (`easy`, `medium` or `hard`), `ingredients` (each an `item` and an `amount`), ordered `steps`, and optional `tips`. Recipes live in `lib/recipes.ts`, keyed by the dish `id`. A dish without a recipe returns `"recipe": null`.
+
 ## Rate limiting
 
 Each IP gets **30 requests per 60 seconds** (change with `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW_MS`). Every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`. Over the limit, the API returns `429 Too Many Requests` with a `Retry-After` header.
@@ -61,8 +74,9 @@ The client IP comes from `x-forwarded-for`. That is reliable behind Vercel, Ngin
 ## Files
 
 ```
-app/api/menus/route.ts   GET handler: rate limit → filter → attach images
+app/api/menus/route.ts   GET handler: rate limit → filter → attach images and recipes
 lib/menu.ts              Menu data (edit dishes and prices here)
+lib/recipes.ts           Recipe for each dish, keyed by dish id
 lib/images.ts            Unsplash search + cache + curated photo fallback
 lib/rate-limit.ts        Sliding-window limiter + client IP
 ```
