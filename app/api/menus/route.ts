@@ -1,5 +1,6 @@
 // GET /api/menus            → all dishes with images and recipes
 // GET /api/menus?category=pasta → only that category
+// GET /api/menus?search=Margherita Pizza → dishes whose name matches (English or Korean)
 import { NextRequest, NextResponse } from "next/server";
 import { MENU, type Category } from "@/lib/menu";
 import { getImage } from "@/lib/images";
@@ -10,6 +11,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic"; // rate limiting must run on every request
 
 const CATEGORIES = new Set<Category>(["pizza", "steak", "pasta", "risotto", "stew", "salad", "drink"]);
+
+const MAX_SEARCH_LENGTH = 100;
+
+// Lowercase and drop spaces, hyphens and punctuation, so "margherita-pizza",
+// "Margherita Pizza" and "margheritapizza" all match the same dish.
+function normalize(text: string): string {
+  return text.toLowerCase().replace(/[\s\p{P}]+/gu, "");
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -40,7 +49,20 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const dishes = category ? MENU.filter((m) => m.category === category) : MENU;
+  const search = req.nextUrl.searchParams.get("search")?.trim() ?? "";
+  if (search.length > MAX_SEARCH_LENGTH) {
+    return NextResponse.json(
+      { success: false, error: `Search text must be at most ${MAX_SEARCH_LENGTH} characters.` },
+      { status: 400, headers: { ...CORS, ...rlHeaders } },
+    );
+  }
+  const term = normalize(search);
+
+  const dishes = MENU.filter(
+    (m) =>
+      (!category || m.category === category) &&
+      (!term || [m.name, m.nameKo, m.id].some((field) => normalize(field).includes(term))),
+  );
 
   const items = await Promise.all(
     dishes.map(async ({ imageQuery, photo, ...dish }) => ({
@@ -53,7 +75,13 @@ export async function GET(req: NextRequest) {
   );
 
   return NextResponse.json(
-    { success: true, restaurant: "Mindware Restaurant", count: items.length, items },
+    {
+      success: true,
+      restaurant: "Mindware Restaurant",
+      ...(search && { search }),
+      count: items.length,
+      items,
+    },
     { headers: { ...CORS, ...rlHeaders, "Cache-Control": "no-store" } },
   );
 }

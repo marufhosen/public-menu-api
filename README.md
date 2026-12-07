@@ -18,6 +18,18 @@ For production: `npm run build && npm start`.
 | --- | --- |
 | `GET /api/menus` | All 12 dishes |
 | `GET /api/menus?category=pasta` | One category: `pizza`, `steak`, `pasta`, `risotto`, `stew`, `salad`, `drink` |
+| `GET /api/menus?search=Margherita%20Pizza` | Dishes whose name matches, with their recipes |
+
+### Search by name
+
+`search` finds dishes by English name, Korean name or id. It ignores case, spaces and punctuation, and matches part of a name:
+
+- `?search=Margherita Pizza` → Margherita Pizza
+- `?search=pasta` → all three pastas
+- `?search=피자` → both pizzas
+- `?search=pasta&category=pasta` → combine with `category` to narrow further
+
+No match returns `200` with `"count": 0` and an empty `items` list. Search text over 100 characters returns `400`. In a URL, encode the space as `%20` (`?search=Margherita%20Pizza`).
 
 Example item:
 
@@ -50,7 +62,7 @@ Example item:
 }
 ```
 
-The response wraps the items: `{ "success": true, "restaurant": "Mindware Restaurant", "count": 12, "items": [...] }`.
+The response wraps the items: `{ "success": true, "restaurant": "Mindware Restaurant", "count": 12, "items": [...] }`. A search also echoes `"search"` back.
 
 ## Images
 
@@ -74,7 +86,7 @@ The client IP comes from `x-forwarded-for`. That is reliable behind Vercel, Ngin
 ## Files
 
 ```
-app/api/menus/route.ts   GET handler: rate limit → filter → attach images and recipes
+app/api/menus/route.ts   GET handler: rate limit → filter/search → attach images and recipes
 lib/menu.ts              Menu data (edit dishes and prices here)
 lib/recipes.ts           Recipe for each dish, keyed by dish id
 lib/images.ts            Unsplash search + cache + curated photo fallback
